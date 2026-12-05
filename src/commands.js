@@ -1,24 +1,96 @@
-// Your bot's behaviour. Add commands here; grammY's docs (grammy.dev) cover
-// keyboards, sessions, files, inline queries and everything else.
 
-import { InlineKeyboard } from "grammy"
+import { InlineKeyboard } from "grammy";
 
 export function registerCommands(bot) {
-  bot.command("start", (ctx) =>
-    ctx.reply(`Hi ${ctx.from?.first_name ?? "there"}. I am alive and hosted on FadeHost. Send /help to see what I can do.`, {
-      reply_markup: new InlineKeyboard().text("Ping me", "ping"),
-    }),
-  )
+  const menu = new InlineKeyboard()
+    .text("📢 Реклама", "promo")
+    .row()
+    .text("💚 Проверить бота", "ping");
 
-  bot.command("help", (ctx) =>
-    ctx.reply(["Commands:", "/start  say hello", "/help   this list", "/ping   check I am awake", "/id     show chat and user ids", "", "Send me any text and I echo it back."].join("\n")),
-  )
+  // START
+  bot.command("start", async (ctx) => {
+    await ctx.reply(
+      `🚀 NAZARETYAN PROMO BOT
 
-  bot.command("ping", (ctx) => ctx.reply("pong"))
+Добро пожаловать!
 
-  bot.command("id", (ctx) => ctx.reply(`Chat id: ${ctx.chat.id}\nYour id: ${ctx.from?.id ?? "unknown"}`))
+Я помогу управлять рекламой и публикациями.
 
-  bot.callbackQuery("ping", (ctx) => ctx.answerCallbackQuery({ text: "pong" }))
+Выбери действие в меню:
+ /help — все команды
+ /ping — проверка работы
+ /id — твой ID
+ /promo — публикация рекламы`,
+      { reply_markup: menu }
+    );
+  });
 
-  bot.on("message:text", (ctx) => ctx.reply(ctx.message.text))
+  // HELP
+  bot.command("help", async (ctx) => {
+    await ctx.reply(
+      `📋 КОМАНДЫ
+
+/start — Главное меню
+/help — Помощь
+/ping — Проверить работу
+/id — Узнать ID
+/promo ТЕКСТ — Опубликовать рекламу`
+    );
+  });
+
+  // PING
+  bot.command("ping", async (ctx) => {
+    await ctx.reply("💚 NAZARETYAN PROMO BOT работает!");
+  });
+
+  // ID
+  bot.command("id", async (ctx) => {
+    await ctx.reply(
+      `Chat ID: ${ctx.chat.id}\nUser ID: ${ctx.from.id}`
+    );
+  });
+
+  // PROMO
+  bot.command("promo", async (ctx) => {
+    const adminId = process.env.ADMIN_ID;
+    const channelId = process.env.PROMO_CHANNEL_ID;
+    const message = ctx.match?.trim();
+
+    if (!adminId || String(ctx.from.id) !== adminId) {
+      return ctx.reply("⛔ Команда доступна только администратору.");
+    }
+
+    if (!channelId) {
+      return ctx.reply("⚠️ Сначала настрой PROMO_CHANNEL_ID в .env.");
+    }
+
+    if (!message) {
+      return ctx.reply("Напиши текст после команды /promo");
+    }
+
+    try {
+      await ctx.api.sendMessage(channelId, message);
+      await ctx.reply("✅ Реклама опубликована!");
+    } catch (error) {
+      console.error(error);
+      await ctx.reply("❌ Не удалось опубликовать. Проверь права бота в канале.");
+    }
+  });
+
+  // BUTTONS
+  bot.callbackQuery("ping", async (ctx) => {
+    await ctx.answerCallbackQuery();
+    await ctx.reply("💚 Бот работает!");
+  });
+
+  bot.callbackQuery("promo", async (ctx) => {
+    await ctx.answerCallbackQuery();
+    await ctx.reply("📢 Используй команду:\n/promo Текст рекламы");
+  });
+
+  // OTHER TEXT
+  bot.on("message:text", async (ctx) => {
+    if (ctx.message.text.startsWith("/")) return;
+    await ctx.reply("✅ Сообщение получено!");
+  });
 }
